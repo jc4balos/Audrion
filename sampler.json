@@ -1,0 +1,293 @@
+{
+ "size": 6,
+ "pads": [
+  {
+   "name": "AMAZING",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/AMAZING.wav",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "EAT BULAGA",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/EAT BULAGA.wav",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "JOKE 2",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/JOKE 2.wav",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "JOKING",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/JOKING.wav",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "SHOWTIME",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/SHOWTIME.wav",
+   "volume": 100,
+   "mode": "hold",
+   "overlap": "stop"
+  },
+  {
+   "name": "HORN",
+   "color": "#2d3240",
+   "file": "C:/Program Files/SOUND FX SYSTEM PRO v14/DJ FX PRO/LOADABLE FILES/SOUND FX/HORN.wav",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  },
+  {
+   "name": "",
+   "color": "#2d3240",
+   "file": "",
+   "volume": 100,
+   "mode": "one_shot",
+   "overlap": "stop"
+  }
+ ]
+}
