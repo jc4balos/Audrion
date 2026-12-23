@@ -1,5 +1,11 @@
-import logging
 import sys
+
+if len(sys.argv) == 3 and sys.argv[1] == "--edit-plugin":   # plug-in settings window, own process
+    from audio.chain import run_editor
+    run_editor(sys.argv[2])
+    sys.exit()
+
+import logging
 from logging.handlers import RotatingFileHandler
 
 from pathlib import Path

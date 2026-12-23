@@ -9,6 +9,8 @@ import numpy as np
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QComboBox, QGridLayout, QLabel, QPushButton, QSlider, QWidget
 
+from ui.cues import onoff
+
 CONFIG = Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent / "routing.json"
 
 
@@ -64,7 +66,7 @@ class MonitorPanel(QWidget):
         for column, (text, slot) in enumerate(toggles):
             box = QPushButton(text)
             box.setCheckable(True)
-            box.setStyleSheet("QPushButton:checked { background:#1f7a4a; border:2px solid #7dffb0; }")
+            onoff(box, f"{text}: ON", f"{text}: OFF")
             box.toggled.connect(slot)
             grid.addWidget(box, 2, column)
         grid.addWidget(test, 2, 3)

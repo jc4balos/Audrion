@@ -22,3 +22,22 @@ class Flash(QObject):
             mark(obj, True, "flash")
             QTimer.singleShot(250, obj, lambda: mark(obj, False, "flash"))
         return False
+
+
+def state(widget, on, green=None):
+    """Green or red background. green defaults to on; pass it when 'on' is the silent state."""
+    green = on if green is None else green
+    if widget.property("lamp") != green:
+        widget.setProperty("lamp", green)
+        kind = type(widget).__name__
+        widget.setStyleSheet(f"{kind} {{ background:{'#1f7a4a' if green else '#a8262f'}; color:white; "
+                             "border:1px solid #454c60; border-radius:4px; padding:6px; }"
+                             f"{kind}:hover {{ border:1px solid white; }}")
+
+
+def onoff(widget, on_text, off_text, green_when_on=True):
+    def paint(on):
+        widget.setText(on_text if on else off_text)
+        state(widget, on, on == green_when_on)
+    widget.toggled.connect(paint)
+    paint(widget.isChecked())

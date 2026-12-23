@@ -16,6 +16,8 @@ from audio.engine import SR
 from audio.loader import decode
 from audio.sampler import PADS
 from ui.preview import pick
+from ui.trim import trim
+from audio.region import cut
 
 ROOT = Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
 CONFIG = ROOT / "sampler.json"
@@ -27,7 +29,7 @@ OVERLAPS = {"overlap": "Allow overlap", "stop": "Stop previous first",
 
 def default_pad():
     return {"name": "", "color": "#2d3240", "file": "", "volume": 100,
-            "mode": "one_shot", "overlap": "stop"}
+            "mode": "one_shot", "overlap": "stop", "start": 0.0, "end": 0.0}
 
 
 class Pad(QPushButton):
@@ -44,7 +46,8 @@ class Pad(QPushButton):
     def menu(self, point):
         menu = QMenu(self)
         actions = {menu.addAction(text): fn for text, fn in (
-            ("Load sound…", self.owner.browse), ("Edit pad…", self.owner.edit),
+            ("Load sound…", self.owner.browse), ("Edit start and loop…", self.owner.edit_region),
+            ("Edit pad…", self.owner.edit),
             ("Stop pad", self.owner.stop), ("Clear pad", self.owner.clear),
             ("MIDI Learn", lambda i: self.window().midi.learn_for(f"pad:{i}")))}
         chosen = menu.exec(self.mapToGlobal(point))
@@ -68,6 +71,7 @@ class SamplerPanel(QGroupBox):
         self.pads = [default_pad() for _ in range(PADS)]
         self.audio, self.requests, self.errors = [None] * PADS, [0] * PADS, {}
         self.size = 4
+        self.clips, self.to_trim = [None] * PADS, set()
         self.loaded.connect(self.on_loaded)
         box = QVBoxLayout(self)
         bar = QHBoxLayout()
@@ -117,7 +121,7 @@ class SamplerPanel(QGroupBox):
                 QMessageBox.warning(self, "Pad not ready",
                                     self.errors.get(i, "The sound is still loading."))
             return
-        self.engine.post(self.engine.sampler.trigger, i, self.audio[i],
+        self.engine.post(self.engine.sampler.trigger, i, self.clips[i],
                          pad["mode"], pad["overlap"])
 
     def release(self, i):
@@ -143,7 +147,8 @@ class SamplerPanel(QGroupBox):
 
     def assign(self, i, path):
         self.stop(i)
-        self.pads[i]["file"] = path
+        self.pads[i].update(file=path, start=0.0, end=0.0)
+        self.to_trim.add(i)                 # open the waveform once it has loaded
         self.pads[i]["name"] = self.pads[i]["name"] or Path(path).stem
         self.load_audio(i)
         self.save()
@@ -164,9 +169,30 @@ class SamplerPanel(QGroupBox):
 
     def on_loaded(self, i, request, data, error):
         if request == self.requests[i]:
+            if data is not None:
+                self.clips[i] = cut(data, self.pads[i]["start"], self.pads[i]["end"])
             self.audio[i] = data
             if error:
                 self.errors[i] = error
+            if i in self.to_trim:
+                self.to_trim.discard(i)
+                if data is not None:
+                    self.edit_region(i)
+
+    def edit_region(self, i):
+        pad, data = self.pads[i], self.audio[i]
+        if data is None:
+            return QMessageBox.information(self, "Pad", "Load a sound first, or wait for it to finish.")
+        result = trim(self, self.engine, data, pad["name"] or f"Pad {i + 1}",
+                      pad["start"], pad["end"], pad["mode"] == "loop")
+        if result is None or self.audio[i] is not data:
+            return
+        self.stop(i)
+        start, end, loop = result
+        mode = "loop" if loop else "one_shot" if pad["mode"] == "loop" else pad["mode"]
+        pad.update(start=start, end=end, mode=mode)
+        self.clips[i] = cut(data, start, end)
+        self.save()
 
     def edit(self, i):
         pad = self.pads[i]

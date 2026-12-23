@@ -1,8 +1,9 @@
 import copy
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
-    QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget, QMessageBox,
+    QApplication, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget, QMessageBox,
     QPushButton, QVBoxLayout, QWidget)
 
 from macros.engine import step
@@ -40,6 +41,9 @@ def sentence(s, pads):
 
 
 from ui.preview import pick
+from ui.trim import trim
+from audio.engine import SR
+from audio.loader import decode
 
 
 class Editor(QDialog):
@@ -94,6 +98,9 @@ class Editor(QDialog):
         ok = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         ok.accepted.connect(self.save)
         ok.rejected.connect(self.reject)
+        region = QPushButton("Edit track start and loop (waveform)…", autoDefault=False)
+        region.clicked.connect(lambda _=False: self.edit_region())
+        box.addWidget(region)
         box.addWidget(ok)
         self.list.currentRowChanged.connect(self.show_step)
         self.action.currentIndexChanged.connect(self.change_action)
@@ -180,8 +187,28 @@ class Editor(QDialog):
         path = pick(self, self.parent().engine, "Track")
         row = self.list.currentRow()
         if path and row >= 0:
-            self.macro["steps"][row]["file"] = self.store.relative(path)
+            self.macro["steps"][row].update(file=self.store.relative(path), start=0.0, end=0.0, loop=False)
             self.refresh(row)
+            self.edit_region()
+
+    def edit_region(self):
+        row = self.list.currentRow()
+        step = self.macro["steps"][row] if row >= 0 else None
+        if not step or step["action"] != "load_play" or not step["file"]:
+            return QMessageBox.information(self, "Start and loop", "Pick a load-and-play step with a track first.")
+        try:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            try:
+                path = self.store.full(step["file"])
+                data = decode(str(path), SR)
+            finally:
+                QApplication.restoreOverrideCursor()
+        except Exception as error:
+            return QMessageBox.warning(self, "Start and loop", f"Could not open the track: {error}")
+        result = trim(self, self.parent().engine, data, path.stem, step.get("start", 0),
+                      step.get("end", 0), step.get("loop", False))
+        if result:
+            step["start"], step["end"], step["loop"] = result
 
     def colour(self):
         chosen = QColorDialog.getColor(parent=self)

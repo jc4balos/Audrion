@@ -1,4 +1,4 @@
-# CueForge
+# Audrion
 
 The layout follows the window size. Large screens show everything; smaller ones use two tabs. F11: full screen.
 
@@ -34,7 +34,10 @@ See BUILD.md.
 - MIDI: relative encoders, pad colours and toggle/momentary settings (only hold pads react to release).
 - Right-click a control for MIDI Learn.
 - Separate output routing, playback history, independent pitch/tempo and a jog wheel.
-- Mic effects: VST3 only. The chain is not saved between runs. pedalboard is GPL-3.0.
+- Effects: VST3 only, separate mic and master chains, saved to plugins.json. A settings window runs on its own, so changes apply when you close it. pedalboard is GPL-3.0.
 - Profiles do not contain audio files. Long-session stress testing is still to do.
 - Track preview, automatic cue or queue progression, library rescan.
 - macros, MIDI, waveforms, EQ, automatic crossfade and profiles are later phases.
+
+## Start and loop
+Right-click a pad > Edit start and loop (opens by itself after loading a sound). Macro load-and-play steps have the same button. Library: click a track to hear it on the monitor.

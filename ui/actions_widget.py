@@ -16,6 +16,9 @@ def push(text, slot):
     return b
 
 
+from ui.cues import onoff
+
+
 class ActionsPanel(QWidget):
     def __init__(self, store, engine, decks, music, emergency):
         super().__init__()
@@ -26,7 +29,8 @@ class ActionsPanel(QWidget):
         self.status = QLabel("Click to run. Turn on Edit buttons to change one.")
         self.status.setWordWrap(True)
         self.runner = Runner(self.execute, self.status.setText)
-        self.editing = QCheckBox("Edit buttons (clicking opens the editor)")
+        self.editing = QCheckBox()
+        onoff(self.editing, "Edit mode ON (click opens the editor)", "Edit mode OFF")
         box.addWidget(self.editing)
         self.grid = QGridLayout()
         box.addLayout(self.grid)
@@ -118,7 +122,8 @@ class ActionsPanel(QWidget):
             panel = panels[0]
             if panel.deck.state == "playing" or panel.loading:
                 raise ValueError(f"Deck {target} is busy")
-            panel.load(str(path), seconds or True)
+            region = (s.get("start", 0), s.get("end", 0), s.get("loop", False))
+            panel.load(str(path), seconds or True, region)
             return lambda: not panel.loading
         for panel in panels:
             deck = panel.deck

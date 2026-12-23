@@ -49,7 +49,7 @@ class Responsive:
         tools = window.actions.music   # tall tabs scroll instead of stretching the window
         for i in reversed(range(tools.count())):
             title, page = tools.tabText(i), tools.widget(i)
-            if title in ("Actions", "Mic", "Profiles"):
+            if title in ("Actions", "Mic", "Master FX", "Profiles"):
                 tools.removeTab(i)
                 tools.insertTab(i, scrolled(page), title)
                 page.show()

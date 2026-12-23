@@ -18,8 +18,9 @@ from ui.midi_widget import MidiPanel
 from ui.responsive import Responsive
 from ui.profiles_widget import ProfilePanel
 from ui.monitor import MonitorPanel
+from ui.mic_fx import ChainWidget
 from ui.preview import pick
-from ui.cues import STYLE as CUE_STYLE, mark
+from ui.cues import STYLE as CUE_STYLE, mark, onoff, state as lamp
 from ui.extras import MicPanel, Waveform, add_transition, deck_tabs
 
 STYLE = """
@@ -118,11 +119,11 @@ class DeckPanel(QGroupBox):
         if path:
             self.load(path)
 
-    def load(self, path, autoplay=False):
+    def load(self, path, autoplay=False, region=None):
         if self.deck.state == "playing":
             QMessageBox.information(self, "Deck is playing", "Stop or pause this deck first.")
             return False
-        self.loading, self.autoplay = True, autoplay
+        self.loading, self.autoplay, self.region = True, autoplay, region
         self.request += 1
         request = self.request
         self.title.setText(f"Loading {Path(path).name}…")
@@ -144,6 +145,8 @@ class DeckPanel(QGroupBox):
             QMessageBox.warning(self, "Load failed", error)
         elif self.deck.state != "playing":
             self.engine.post(self.deck.load, data, title)
+            if self.region:
+                self.engine.post(self.deck.set_region, *self.region)
             if self.autoplay:
                 if type(self.autoplay) is float:
                     self.engine.post(self.deck.fade_in, self.autoplay, "power")
@@ -171,14 +174,17 @@ class DeckPanel(QGroupBox):
         n = "AB".index(self.title_letter)
         for i, mark_at in enumerate(d.hot):
             mark(self.findChild(QPushButton, f"hot:{n}:{i}"), mark_at is not None)
-        mark(self.findChild(QPushButton, f"loop:{n}"), d.looping)
+        loop = self.findChild(QPushButton, f"loop:{n}")
+        if loop is not None:
+            loop.setText("Loop: ON" if d.looping else "Loop: OFF")
+            lamp(loop, d.looping)
 
 
 class MainWindow(QMainWindow):
     def __init__(self, engine):
         super().__init__()
         self.engine = engine
-        self.setWindowTitle("CueForge")
+        self.setWindowTitle("Audrion")
         self.setStyleSheet(STYLE + CUE_STYLE)
         root = QWidget()
         scroll = QScrollArea(widgetResizable=True)
@@ -224,6 +230,7 @@ class MainWindow(QMainWindow):
             if i < 2:
                 mute = QPushButton("Mute")
                 mute.setCheckable(True)
+                onoff(mute, "MUTED", "Sound ON", green_when_on=False)
                 mute.toggled.connect(lambda on, i=i: engine.mutes.__setitem__(i, on))
                 grid.addWidget(mute, 3, i)
         grid.addWidget(QLabel("Crossfader: A to B"), 4, 0, 1, 3)
@@ -264,6 +271,7 @@ class MainWindow(QMainWindow):
         music.insertTab(0, self.actions, "Actions")
         music.setCurrentIndex(0)
         music.addTab(MicPanel(engine), "Mic")
+        music.addTab(ChainWidget(engine, "master"), "Master FX")
         self.midi = MidiPanel(store, self)
         music.addTab(self.midi, "MIDI")
         self.midi.attach_all()

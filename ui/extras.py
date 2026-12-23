@@ -4,6 +4,7 @@ import logging
 import numpy as np
 from PySide6.QtCore import Qt, QTimer
 from ui.mic_fx import add_rack
+from ui.cues import onoff
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDial, QFormLayout, QGridLayout, QHBoxLayout, QLabel,
     QProgressBar, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget)
@@ -150,7 +151,8 @@ class MicPanel(QWidget):
                     self.device.addItem(f"{d['name']} ({api})", i)
         except Exception:
             logging.exception("Listing microphones failed")
-        self.enable = QCheckBox("Lower the music when I speak")
+        self.enable = QCheckBox()
+        onoff(self.enable, "Mic input ON (music lowers when you speak)", "Mic input OFF")
         self.enable.toggled.connect(self.toggle)
         self.level = QProgressBar(maximum=100, textVisible=False)
         self.status = QLabel("Off. Use headphones or keep the mic away from the speakers.")

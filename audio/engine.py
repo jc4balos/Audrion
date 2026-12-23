@@ -6,6 +6,7 @@ from queue import Empty, SimpleQueue
 import numpy as np
 from scipy.signal import lfilter
 
+from .chain import Chain
 from .deck import Deck
 from .mic import MicBus
 from .routing import MAIN_CHANNELS, MonitorFeed, place_main, place_monitor
@@ -19,6 +20,7 @@ class AudioEngine:
     def __init__(self):
         self.decks = [Deck(SR), Deck(SR)]
         self.sampler = Sampler()
+        self.master_chain = Chain()
         self.mic, self.last_callback = MicBus(SR), 0.0
         self.eq = [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]   # bass, mid, treble
         self._eq_state = np.zeros((2, 2, 1, 2))
@@ -44,8 +46,8 @@ class AudioEngine:
         self._device, self._blocksize = None, 1024
         self._preview, self._preview_pos = None, 0
 
-    def preview(self, data):
-        self._preview, self._preview_pos = data, 0
+    def preview(self, data, loop=False):
+        self._preview, self._preview_pos, self._preview_loop = data, 0, loop
 
     def beep(self):
         self._beep = SR // 4
@@ -119,10 +121,15 @@ class AudioEngine:
             cued += voice
         mon = cued.mean(axis=1)
         if self._preview is not None:
-            chunk = self._preview[self._preview_pos:self._preview_pos + frames]
+            if self._preview_loop:
+                chunk = self._preview[np.arange(self._preview_pos, self._preview_pos + frames) % len(self._preview)]
+            else:
+                chunk = self._preview[self._preview_pos:self._preview_pos + frames]
             mon[:len(chunk)] += chunk.mean(axis=1)
             self._preview_pos += len(chunk)
-            if self._preview_pos >= len(self._preview):
+            if self._preview_loop:
+                self._preview_pos %= len(self._preview)
+            elif self._preview_pos >= len(self._preview):
                 self._preview = None
         if self._beep:
             n = min(frames, self._beep)
@@ -130,6 +137,7 @@ class AudioEngine:
             mon[:n] += (0.3 * np.sin(2 * np.pi * 880 * t / SR)).astype(np.float32)
             self._beep -= n
         self.monitor_mix = np.clip(mon * self.monitor_volume, -1, 1)
+        mix = self.master_chain.process(mix, SR)     # before mute, so effect tails are muted too
         if self.emergency:
             n = min(frames, 128)       # under 3 ms: immediate, without a hard click
             mix[:n] *= np.linspace(self._muted_from, 0, n, dtype=np.float32)[:, None]

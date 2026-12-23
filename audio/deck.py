@@ -61,6 +61,16 @@ class Deck:
         if self.state == "playing":
             self._start_ramp(0.0, seconds, curve, then)
 
+    def set_region(self, start, end, loop):
+        """Seconds. Starts at 'start'; loops start..end (0 = end of file) when asked."""
+        if self.data is None:
+            return
+        self.pos = min(int(start * self.sr), len(self.data) - 1)
+        if loop:
+            self.loop_start = self.pos
+            self.loop_end = min(int(end * self.sr), len(self.data)) if end else len(self.data)
+            self.looping = self.loop_end > self.loop_start
+
     def clear_marks(self):
         self.hot, self.loop_start, self.loop_end, self.looping = [None] * 4, None, None, False
 

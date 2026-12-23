@@ -15,6 +15,8 @@ from library.store import FORMATS
 
 from ui.preview import pick
 
+from ui.cues import onoff
+
 
 def read_tags(path):
     title, artist, seconds = path.stem, "", 0.0
@@ -102,6 +104,13 @@ class MusicPanel(QTabWidget):
             ("Add to playlist", lambda: self.add_to("playlist")),
             ("Add to cues", lambda: self.add_to("cues")))), "Library")
 
+        self.preview_request = 0
+        auto = QPushButton(checkable=True)
+        auto.setChecked(True)
+        onoff(auto, "Click a track to preview: ON", "Click a track to preview: OFF")
+        self.widget(0).layout().addWidget(auto)
+        self.library.itemClicked.connect(
+            lambda *_: self.preview_chosen() if auto.isChecked() and self.engine.monitor else None)
         self.combos, self.tables = {}, {}
         self.list_tab("playlist", "Playlists", (("Queue all", self.queue_all),))
         self.tables["queue"] = Table(["Track", "Status"], lambda items: self.save("queue", items))
@@ -203,14 +212,20 @@ class MusicPanel(QTabWidget):
         if not self.engine.monitor:
             return QMessageBox.information(self, "Preview", "Set a monitor in Audio settings first.")
 
+        self.stop_preview()
+        request = self.preview_request
+
         def work():
             try:
-                self.engine.post(self.engine.preview, decode(str(self.store.full(path)), SR)[:SR * 60])
+                data = decode(str(self.store.full(path)), SR)[:SR * 60]
+                if request == self.preview_request:
+                    self.engine.post(self.engine.preview, data)
             except Exception:
                 logging.exception("Preview failed for %s", path)
         threading.Thread(target=work, daemon=True).start()
 
     def stop_preview(self):
+        self.preview_request += 1
         self.engine.post(self.engine.preview, None)
 
     def chosen(self):
@@ -247,6 +262,7 @@ class MusicPanel(QTabWidget):
         if not self.store.full(path).exists():
             QMessageBox.warning(self, "Missing file", f"File not found: {self.store.full(path)}")
             return False
+        self.stop_preview()
         return self.decks[index].load(str(self.store.full(path)), autoplay)
 
     def free_deck(self):
