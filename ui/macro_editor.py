@@ -39,6 +39,9 @@ def sentence(s, pads):
     return text + (", then wait" if s["wait"] else "")
 
 
+from ui.preview import pick
+
+
 class Editor(QDialog):
     def __init__(self, parent, store, macro, pads):
         super().__init__(parent)
@@ -174,7 +177,7 @@ class Editor(QDialog):
             self.refresh(row + by)
 
     def choose(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Track", "", "Audio (*.mp3 *.wav *.flac *.ogg)")
+        path = pick(self, self.parent().engine, "Track")
         row = self.list.currentRow()
         if path and row >= 0:
             self.macro["steps"][row]["file"] = self.store.relative(path)

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+.venv-build/
+
+# Build output
+build/
+dist/
+
+# App data created while running
+console.db
+console.db.bad
+console.log*
+sampler.json
+sampler.bad.json
+sampler.tmp
+routing.json
+routing.tmp
+profiles/
+
+# Your audio files and backups
+sounds/
+music/
+console-backup.zip
+midi.json
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt
 from audio.engine import SR
 from audio.loader import decode
 from audio.sampler import PADS
+from ui.preview import pick
 
 ROOT = Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
 CONFIG = ROOT / "sampler.json"
@@ -135,9 +136,8 @@ class SamplerPanel(QGroupBox):
         self.save()
 
     def browse(self, i):
-        path, _ = QFileDialog.getOpenFileName(self, "Assign sound", "",
-                                              "Audio (*.mp3 *.wav *.flac *.ogg)")
         self.buttons[i].setDown(False)
+        path = pick(self, self.engine, "Assign sound")
         if path:
             self.assign(i, path)
 
@@ -220,7 +220,8 @@ class SamplerPanel(QGroupBox):
                 b.look = look
                 ink = "black" if QColor(pad["color"]).lightness() > 140 else "white"
                 edge = "4px solid #46d17f" if i in playing else "1px solid #454c60"
-                b.setStyleSheet(f"background:{pad['color']}; color:{ink}; border:{edge};")
+                b.setStyleSheet(f"QPushButton {{ background:{pad['color']}; color:{ink}; border:{edge}; }}"
+                                "QPushButton:pressed { border:4px solid white; }")
 
     def load_config(self):
         if not CONFIG.exists():

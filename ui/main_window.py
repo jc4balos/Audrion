@@ -17,6 +17,9 @@ from ui.actions_widget import ActionsPanel
 from ui.midi_widget import MidiPanel
 from ui.responsive import Responsive
 from ui.profiles_widget import ProfilePanel
+from ui.monitor import MonitorPanel
+from ui.preview import pick
+from ui.cues import STYLE as CUE_STYLE, mark
 from ui.extras import MicPanel, Waveform, add_transition, deck_tabs
 
 STYLE = """
@@ -64,6 +67,7 @@ class DeckPanel(QGroupBox):
         super().__init__(f"Deck {'AB'[index]}")
         self.engine, self.deck, self.request = engine, engine.decks[index], 0
         self.loading, self.autoplay = False, False
+        self.title_letter = 'AB'[index]
         self.setAcceptDrops(True)
         self.loaded.connect(self.on_loaded)
         box = QVBoxLayout(self)
@@ -75,8 +79,10 @@ class DeckPanel(QGroupBox):
         post = lambda fn: lambda: engine.post(fn)
         row = QHBoxLayout()
         row.addWidget(button("Load", self.browse))
+        self.transport = {}
         for name in ("play", "pause", "stop", "restart"):
-            row.addWidget(button(name.title(), post(getattr(self.deck, name))))
+            self.transport[name] = button(name.title(), post(getattr(self.deck, name)))
+            row.addWidget(self.transport[name])
         box.addLayout(row)
         opts = QHBoxLayout()
         self.seconds = QComboBox()
@@ -108,8 +114,7 @@ class DeckPanel(QGroupBox):
             self.engine.post(self.deck.fade_out, seconds, curve, then)
 
     def browse(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Load track", "",
-                                              "Audio (*.mp3 *.wav *.flac *.ogg)")
+        path = pick(self, self.engine, "Load track")
         if path:
             self.load(path)
 
@@ -161,14 +166,20 @@ class DeckPanel(QGroupBox):
                             ", faded to silence" if d.state == "playing" and d.gain == 0 else ""))
         self.time.setText(f"{clock(d.pos)} / {clock(total)}   remaining {clock(total - d.pos)}")
         self.wave.update()
+        for name, state in (("play", "playing"), ("pause", "paused"), ("stop", "stopped")):
+            mark(self.transport[name], d.state == state)
+        n = "AB".index(self.title_letter)
+        for i, mark_at in enumerate(d.hot):
+            mark(self.findChild(QPushButton, f"hot:{n}:{i}"), mark_at is not None)
+        mark(self.findChild(QPushButton, f"loop:{n}"), d.looping)
 
 
 class MainWindow(QMainWindow):
     def __init__(self, engine):
         super().__init__()
         self.engine = engine
-        self.setWindowTitle("DJ Sound Console")
-        self.setStyleSheet(STYLE)
+        self.setWindowTitle("CueForge")
+        self.setStyleSheet(STYLE + CUE_STYLE)
         root = QWidget()
         scroll = QScrollArea(widgetResizable=True)
         scroll.setWidget(root)
@@ -185,7 +196,17 @@ class MainWindow(QMainWindow):
         self.info = QLabel()
         for w in (self.device, self.buffer, button("Connect audio", self.connect_audio), self.info):
             top.addWidget(w)
-        page.addLayout(top)
+        monitor = MonitorPanel(engine)
+        toggle = QPushButton("Audio settings")
+        toggle.setCheckable(True)
+        toggle.setChecked(True)
+        toggle.setStyleSheet("QPushButton:checked { background:#2d3240; border-color:#7fb4ff; }")
+        toggle.toggled.connect(monitor.setVisible)
+        top.addWidget(toggle)
+        settings = QVBoxLayout()
+        settings.addLayout(top)
+        settings.addWidget(monitor)
+        page.addLayout(settings)
 
         middle = QHBoxLayout()
         self.decks = [DeckPanel(engine, 0), DeckPanel(engine, 1)]
@@ -255,7 +276,7 @@ class MainWindow(QMainWindow):
                 self.device.addItem(name, index)
         except Exception:
             logging.exception("Listing audio devices failed")
-        self.responsive = Responsive(self, top, mixer, lower, bottom)
+        self.responsive = Responsive(self, settings, mixer, lower, bottom)
         self.connect_audio(use_default=True)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)

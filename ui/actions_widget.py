@@ -64,6 +64,10 @@ class ActionsPanel(QWidget):
             running = m["name"] in self.runner.runs
             b.setText(m["name"].replace("&", "&&") + ("\nRunning: click to cancel" if running else ""))
             b.setEnabled(m["enabled"] or running or self.editing.isChecked())
+            look = f"QPushButton {{ background:{m['color']}; color:white;{' border:4px solid #7dffb0;' if running else ''} }}" \
+                "QPushButton:pressed { border:4px solid white; }"
+            if b.styleSheet() != look:
+                b.setStyleSheet(look)
             b.setToolTip("Affects: " + (", ".join(sorted(touched(m["steps"]))) or "master"))
 
     def run(self, i):

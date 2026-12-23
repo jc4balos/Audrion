@@ -118,3 +118,74 @@ Traceback (most recent call last):
   File "d:\Users\Administrator\Documents\repositories\djcon\ui\actions_widget.py", line 113, in execute
     raise ValueError("choose one deck and an existing file")
 ValueError: choose one deck and an existing file
+2026-12-23 13:18:52,843 INFO Audio started on device 6
+2026-12-23 13:25:01,473 INFO Audio started on device 6
+2026-12-23 13:25:53,223 INFO Audio started on device 6
+2026-12-23 13:26:49,075 ERROR Monitor start failed
+Traceback (most recent call last):
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 203, in _start_monitor
+    self.monitor_stream = self._open(index, count, blocksize, play)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 161, in _open
+    stream = sd.OutputStream(samplerate=SR, device=index, channels=channels, dtype="float32",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 1533, in __init__
+    _StreamBase.__init__(self, kind='output', wrap_callback='array',
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 915, in __init__
+    _check(_lib.Pa_OpenStream(self._ptr, iparameters, oparameters,
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 2839, in _check
+    raise PortAudioError(errormsg, err)
+sounddevice.PortAudioError: Error opening OutputStream: Invalid device [PaErrorCode -9996]
+2026-12-23 13:26:49,077 INFO Audio started on device 6
+2026-12-23 13:26:51,870 ERROR Monitor start failed
+Traceback (most recent call last):
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 203, in _start_monitor
+    self.monitor_stream = self._open(index, count, blocksize, play)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 161, in _open
+    stream = sd.OutputStream(samplerate=SR, device=index, channels=channels, dtype="float32",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 1533, in __init__
+    _StreamBase.__init__(self, kind='output', wrap_callback='array',
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 915, in __init__
+    _check(_lib.Pa_OpenStream(self._ptr, iparameters, oparameters,
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 2839, in _check
+    raise PortAudioError(errormsg, err)
+sounddevice.PortAudioError: Error opening OutputStream: Invalid device [PaErrorCode -9996]
+2026-12-23 13:26:51,871 INFO Audio started on device 6
+2026-12-23 13:26:52,033 ERROR Monitor start failed
+Traceback (most recent call last):
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 203, in _start_monitor
+    self.monitor_stream = self._open(index, count, blocksize, play)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 161, in _open
+    stream = sd.OutputStream(samplerate=SR, device=index, channels=channels, dtype="float32",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 1533, in __init__
+    _StreamBase.__init__(self, kind='output', wrap_callback='array',
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 915, in __init__
+    _check(_lib.Pa_OpenStream(self._ptr, iparameters, oparameters,
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 2839, in _check
+    raise PortAudioError(errormsg, err)
+sounddevice.PortAudioError: Error opening OutputStream: Invalid device [PaErrorCode -9996]
+2026-12-23 13:26:52,034 INFO Audio started on device 6
+2026-12-23 13:26:52,202 ERROR Monitor start failed
+Traceback (most recent call last):
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 203, in _start_monitor
+    self.monitor_stream = self._open(index, count, blocksize, play)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Users\Administrator\Documents\repositories\cueforge\audio\engine.py", line 161, in _open
+    stream = sd.OutputStream(samplerate=SR, device=index, channels=channels, dtype="float32",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 1533, in __init__
+    _StreamBase.__init__(self, kind='output', wrap_callback='array',
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 915, in __init__
+    _check(_lib.Pa_OpenStream(self._ptr, iparameters, oparameters,
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\sounddevice.py", line 2839, in _check
+    raise PortAudioError(errormsg, err)
+sounddevice.PortAudioError: Error opening OutputStream: Invalid device [PaErrorCode -9996]
+2026-12-23 13:26:52,202 INFO Audio started on device 6
+2026-12-23 13:26:59,410 INFO Audio started on device 6
+2026-12-23 13:26:59,620 INFO Audio started on device 6
+2026-12-23 13:27:54,131 INFO Audio started on device 6
+2026-12-23 13:27:55,196 INFO Audio started on device 6

@@ -13,6 +13,8 @@ from audio.loader import decode
 from audio.sampler import PADS
 from library.store import FORMATS
 
+from ui.preview import pick
+
 
 def read_tags(path):
     title, artist, seconds = path.stem, "", 0.0
@@ -94,6 +96,7 @@ class MusicPanel(QTabWidget):
         self.addTab(page(self.search, self.library, buttons=(
             ("Import files", self.import_files), ("Import folder", self.import_folder),
             ("Remove from library", self.remove_track),
+            ("Preview on monitor", self.preview_chosen), ("Stop preview", self.stop_preview),
             ("Load to A", lambda: self.load_deck(0)), ("Load to B", lambda: self.load_deck(1)),
             ("Add to queue", lambda: self.enqueue(False)), ("Play next", lambda: self.enqueue(True)),
             ("Add to playlist", lambda: self.add_to("playlist")),
@@ -192,6 +195,23 @@ class MusicPanel(QTabWidget):
         used = [i["id"] for k in ("playlist", "queue", "cues")
                 for n in self.store.names(k) for i in self.store.get(k, n)]
         return {"id": max(used, default=0) + 1, "path": path, "type": "music"}
+
+    def preview_chosen(self):
+        path = self.chosen()
+        if not path:
+            return
+        if not self.engine.monitor:
+            return QMessageBox.information(self, "Preview", "Set a monitor in Audio settings first.")
+
+        def work():
+            try:
+                self.engine.post(self.engine.preview, decode(str(self.store.full(path)), SR)[:SR * 60])
+            except Exception:
+                logging.exception("Preview failed for %s", path)
+        threading.Thread(target=work, daemon=True).start()
+
+    def stop_preview(self):
+        self.engine.post(self.engine.preview, None)
 
     def chosen(self):
         item = self.library.currentItem()
@@ -315,7 +335,7 @@ class MusicPanel(QTabWidget):
         QMessageBox.information(self, "Import", f"Imported {len(rows)} tracks.")
 
     def import_files(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "Import", "", "Audio (*.mp3 *.wav *.flac *.ogg)")
+        paths = pick(self, self.engine, "Import", many=True)
         if paths:
             self.scan(paths)
 

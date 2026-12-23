@@ -4,6 +4,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QFileDialog, QInputDialog, QListWidget, QMessageBox,
     QPushButton, QSlider)
 
+from ui.winpos import centred
+
 
 def add_rack(panel, form):
     mic, plugins = panel.engine.mic, []
@@ -51,7 +53,8 @@ def add_rack(panel, form):
             rebuild()
         else:
             try:
-                plugins[row].show_editor()   # blocks until the editor window closes
+                with centred():
+                    plugins[row].show_editor()   # blocks until the editor window closes
             except Exception as error:
                 QMessageBox.warning(panel, "VST3", f"Could not open the editor: {error}")
 

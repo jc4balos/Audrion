@@ -1,9 +1,11 @@
-# DJ Sound Console: Phases 1-7
+# CueForge
 
 The layout follows the window size. Large screens show everything; smaller ones use two tabs. F11: full screen.
 
 Sampler: right-click a pad to set it up, or drop a file on it. Pads save to sampler.json.
 Stop all stops decks and samples. Keep sounds in a `sounds` folder here so the paths stay portable.
+
+Audio settings (top): main output Stereo / Left only / Right only (mono fold-down), a mono monitor on any channel of any output device, deck cue, mic monitoring and a test beep. Press Apply after changing routing. Saves to routing.json. Emergency mute and master volume do not affect the monitor.
 
 ## Run (Windows, Python 3.12)
     py -3.12 -m venv .venv
@@ -13,9 +15,8 @@ Stop all stops decks and samples. Keep sounds in a `sounds` folder here so the p
 
 Test: `python -m pytest`
 
-## Build the .exe (preliminary)
-    pip install pyinstaller
-    pyinstaller --noconfirm --windowed --name DJSoundConsole --collect-all soundfile --collect-all sounddevice --collect-all pedalboard --hidden-import mido.backends.rtmidi main.py
+## Build the .exe
+See BUILD.md.
 
 ## Behaviour
 - Stop: ends playback, returns to the start. Pause: keeps the position.
