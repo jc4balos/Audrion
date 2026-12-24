@@ -1,7 +1,11 @@
 import copy
+import textwrap
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
+from pathlib import Path
+
+from PySide6.QtCore import QMimeData, QEvent, Qt, QTimer
+from PySide6.QtGui import QDrag, QCursor
+from PySide6.QtWidgets import (QApplication, QComboBox, QSpinBox, QSizePolicy, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -17,11 +21,16 @@ def push(text, slot):
 
 
 from ui.cues import onoff
+from ui.pager import Pager
+
+
+MACRO_MIME = "application/x-audrion-macro"
 
 
 class ActionsPanel(QWidget):
     def __init__(self, store, engine, decks, music, emergency):
         super().__init__()
+        self.setAcceptDrops(True)
         self.store, self.engine, self.decks = store, engine, decks
         self.music, self.emergency = music, emergency
         self.macros = store.get("macro", "all") or copy.deepcopy(TEMPLATES)
@@ -30,16 +39,37 @@ class ActionsPanel(QWidget):
         self.status.setWordWrap(True)
         self.runner = Runner(self.execute, self.status.setText)
         self.editing = QCheckBox()
-        onoff(self.editing, "Edit mode ON (click opens the editor)", "Edit mode OFF")
-        box.addWidget(self.editing)
+        onoff(self.editing, "Edit mode ON", "Edit mode OFF")
+        self.editing.setToolTip("When on, clicking a button opens its editor")
+        self.size = (store.get("macro_grid", "size") or [4])[0]
+        self.blanks = []
+        self.count = (store.get("macro_grid", "count") or [16])[0]
+        self.press = None
+        self.pager = Pager(self.layout_page)
+        self.size_box = QComboBox()
+        for n in (3, 4, 5, 6):
+            self.size_box.addItem(f"{n} × {n} buttons", n)
+        self.size_box.setCurrentIndex(max(self.size_box.findData(self.size), 0))
+        self.size_box.currentIndexChanged.connect(self.change_grid)
+        self.count_box = QSpinBox()
+        self.count_box.setRange(1, 144)
+        self.count_box.setPrefix("Buttons: ")
+        self.count_box.setKeyboardTracking(False)
+        self.count_box.setValue(self.count)
+        self.count_box.valueChanged.connect(self.change_count)
+        bar = QHBoxLayout()
+        bar.addWidget(self.count_box, 1)
+        bar.addWidget(self.size_box, 1)
+        bar.addWidget(self.editing, 2)
+        box.addLayout(bar)
         self.grid = QGridLayout()
-        box.addLayout(self.grid)
-        box.addStretch()
+        box.addLayout(self.grid, 1)              # buttons take the spare height
+        box.addWidget(self.pager)
         box.addWidget(self.status)
-        row = QHBoxLayout()
-        for text, slot in (("New button", self.new), ("Cancel all macros", self.runner.cancel_all),
-                           ("Restore music volume", lambda: engine.set_duck(1.0, 1))):
-            row.addWidget(push(text, slot))
+        row = QGridLayout()
+        row.addWidget(push("New button", self.new), 0, 0)
+        row.addWidget(push("Cancel all macros", self.runner.cancel_all), 0, 1)
+        row.addWidget(push("Restore music volume", lambda: engine.set_duck(1.0, 1)), 1, 0, 1, 2)
         box.addLayout(row)
         self.buttons = []
         self.build()
@@ -48,25 +78,165 @@ class ActionsPanel(QWidget):
         timer.start(50)
 
     def build(self):
-        for b in self.buttons:
+        for b in self.buttons + self.blanks:
             self.grid.removeWidget(b)
+            b.hide()
             b.deleteLater()
-        self.buttons = []
+        self.buttons, self.blanks = [], []
+        self.assign_slots()
         for i, m in enumerate(self.macros):
             b = push("", lambda i=i: self.edit(i) if self.editing.isChecked() else self.run(i))
-            b.setMinimumHeight(56)
             b.setStyleSheet(f"background:{m['color']}; color:white;")
             b.setContextMenuPolicy(Qt.CustomContextMenu)
+            b.setAcceptDrops(True)
+            b.installEventFilter(self)
             b.customContextMenuRequested.connect(lambda _, i=i: self.menu(i))
-            self.grid.addWidget(b, i // 3, i % 3)
+            self.place(b, i)
             self.buttons.append(b)
+        used = {m["slot"] for m in self.macros}
+        for slot in range(self.total()):
+            if slot not in used:
+                b = push(f"+ {slot + 1}", lambda slot=slot: self.new(slot))
+                b.setProperty("slot", slot)
+                b.setToolTip("Empty: click to make a button here, or drag one onto it")
+                b.setStyleSheet("QPushButton { background:transparent; color:#7d869c; border:1px dashed #454c60; }")
+                b.setAcceptDrops(True)
+                b.installEventFilter(self)
+                self.blanks.append(b)
+        self.layout_page()
         self.tick()
+
+    def assign_slots(self):
+        """Every macro has its own slot; older saves without one are filled in order."""
+        used = set()
+        for m in self.macros:
+            slot = m.get("slot")
+            if not isinstance(slot, int) or slot < 0 or slot in used:
+                slot = next(n for n in range(len(self.macros) + len(used) + 1)
+                            if n not in used and all(o.get("slot") != n for o in self.macros))
+            m["slot"] = slot
+            used.add(slot)
+        self.macros.sort(key=lambda m: m["slot"])
+
+    def total(self):
+        return max([self.count] + [m["slot"] + 1 for m in self.macros])     # never hide a macro
+
+    def free_slot(self):
+        used = {m["slot"] for m in self.macros}
+        return next(n for n in range(len(used) + 1) if n not in used)
+
+    def layout_page(self):
+        per = self.size * self.size
+        self.pager.set_pages(-(-self.total() // per))
+        cells = [(m["slot"], b) for m, b in zip(self.macros, self.buttons)]
+        cells += [(b.property("slot"), b) for b in self.blanks]
+        for slot, b in cells:
+            self.grid.removeWidget(b)
+            b.hide()
+            if slot // per == self.pager.page:
+                self.place(b, slot % per)
+                b.show()
+        for n in range(6):
+            self.grid.setRowStretch(n, 1 if n < self.size else 0)
+            self.grid.setColumnStretch(n, 1 if n < self.size else 0)
+
+    def change_count(self, count):
+        self.count = count
+        self.store.put("macro_grid", "count", [count])
+        self.build()
+
+    def move(self, i, slot):
+        """Move macro i to a slot, swapping with whatever is there."""
+        other = next((m for m in self.macros if m["slot"] == slot), None)
+        if other is not None:
+            other["slot"] = self.macros[i]["slot"]
+        self.macros[i]["slot"] = slot
+        self.runner.cancel_all()
+        self.save()
+
+    def place(self, b, i):
+        b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
+        b.setMinimumSize(40, 34)
+        self.grid.addWidget(b, i // self.size, i % self.size)
+
+    def change_grid(self):
+        self.size = self.size_box.currentData()
+        self.store.put("macro_grid", "size", [self.size])
+        self.pager.go(0)
+        self.build()
+
+    def eventFilter(self, obj, event):
+        kind = event.type()
+        if obj in self.buttons and kind == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
+            self.press = event.position().toPoint()
+        if obj in self.buttons and kind == QEvent.MouseMove and self.press is not None \
+                and event.buttons() & Qt.LeftButton \
+                and (event.position().toPoint() - self.press).manhattanLength() > max(
+                    QApplication.startDragDistance(), 20):
+            data = QMimeData()
+            data.setData(MACRO_MIME, str(self.buttons.index(obj)).encode())
+            drag = QDrag(self)
+            drag.setMimeData(data)
+            drag.setPixmap(obj.grab())
+            obj.setDown(False)                      # a drag must not also run the macro
+            self.press = None
+            drag.exec(Qt.MoveAction)
+            return True
+        if kind in (QEvent.DragEnter, QEvent.Drop) and (obj in self.buttons or obj in self.blanks):
+            data, i = event.mimeData(), self.buttons.index(obj) if obj in self.buttons else None
+            slot = self.macros[i]["slot"] if i is not None else obj.property("slot")
+            if data.hasFormat(MACRO_MIME):
+                event.acceptProposedAction()
+                if kind == QEvent.Drop:
+                    source = int(bytes(data.data(MACRO_MIME)))
+                    QTimer.singleShot(0, lambda: self.move(source, slot))
+                return True
+            if data.hasUrls():
+                event.acceptProposedAction()
+                if kind == QEvent.Drop:
+                    path = data.urls()[0].toLocalFile()
+                    QTimer.singleShot(0, lambda: self.drop_file(i, path, slot))
+                return True
+        return super().eventFilter(obj, event)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):              # dropped beside the buttons: make a new one
+        path = event.mimeData().urls()[0].toLocalFile()
+        QTimer.singleShot(0, lambda: self.drop_file(None, path))
+
+    def drop_file(self, index, path, slot=None):
+        if Path(path).suffix.lower() not in (".mp3", ".wav", ".flac", ".ogg"):
+            return
+        menu = QMenu(self)
+        choices = {menu.addAction(f"Play on deck {d}"): d for d in "AB"}
+        deck = choices.get(menu.exec(QCursor.pos()))
+        if deck is None:
+            return
+        if index is None:
+            name, n = Path(path).stem[:24], 2
+            while any(m["name"] == name for m in self.macros):
+                name, n = f"{Path(path).stem[:20]} {n}", n + 1
+            self.macros.append(dict(name=name, color="#2f5d8a", steps=[],
+                                    confirm=False, enabled=True,
+                                    slot=self.free_slot() if slot is None else slot))
+            index = len(self.macros) - 1
+        steps = self.macros[index]["steps"]
+        found = next((s for s in steps if s["action"] == "load_play"), None)
+        if found is None:
+            found = step("load_play", deck)
+            steps.append(found)
+        found.update(target=deck, file=self.store.relative(path), start=0.0, end=0.0, loop=False)
+        self.save()
 
     def tick(self):
         self.runner.tick()
         for m, b in zip(self.macros, self.buttons):
             running = m["name"] in self.runner.runs
-            b.setText(m["name"].replace("&", "&&") + ("\nRunning: click to cancel" if running else ""))
+            name = textwrap.fill(m["name"], max(b.width() // 8, 8), break_long_words=False)   # wrap in narrow cells
+            b.setText(name.replace("&", "&&") + ("\nRunning" if running else ""))
             b.setEnabled(m["enabled"] or running or self.editing.isChecked())
             look = f"QPushButton {{ background:{m['color']}; color:white;{' border:4px solid #7dffb0;' if running else ''} }}" \
                 "QPushButton:pressed { border:4px solid white; }"
@@ -104,8 +274,8 @@ class ActionsPanel(QWidget):
         if action in ("pad", "stop_pad"):
             sampler = self.music.window().findChild(QWidget, "sampler")
             i = int(target) - 1
-            if not 0 <= i < 36:
-                raise ValueError("pad number must be 1 to 36")
+            if not 0 <= i < 144:
+                raise ValueError("pad number must be 1 to 144")
             if action == "stop_pad":
                 return engine.post(engine.sampler.stop, i)
             if sampler.audio[i] is None:
@@ -151,12 +321,14 @@ class ActionsPanel(QWidget):
             self.runner.cancel_all()
             if i < len(self.macros):
                 self.window().midi.rename(f"macro:{self.macros[i]['name']}", f"macro:{new['name']}")
+            new["slot"] = (macro or self.macros[i])["slot"]
             self.macros[i:i + 1] = [new]
             self.save()
 
-    def new(self):
+    def new(self, slot=None):
         blank = dict(name="New button", color="#2d3240", steps=[step("stop", "Both")],
-                     confirm=False, enabled=True)
+                     confirm=False, enabled=True,
+                     slot=self.free_slot() if slot is None else slot)
         self.edit(len(self.macros), blank)
 
     def menu(self, i):
@@ -172,12 +344,11 @@ class ActionsPanel(QWidget):
         self.runner.cancel_all()
         m = self.macros
         if pick == "Duplicate":
-            m.insert(i + 1, {**copy.deepcopy(m[i]), "name": f"{m[i]['name']} copy {len(m)}"})
+            m.append({**copy.deepcopy(m[i]), "name": f"{m[i]['name']} copy {len(m)}", "slot": self.free_slot()})
         elif pick == "Delete":
             if QMessageBox.question(self, "Delete", f"Delete “{m[i]['name']}”?") != QMessageBox.Yes:
                 return
             del m[i]
         else:
-            j = min(max(i + (-1 if pick == "Move earlier" else 1), 0), len(m) - 1)
-            m[i], m[j] = m[j], m[i]
+            return self.move(i, max(m[i]["slot"] + (-1 if pick == "Move earlier" else 1), 0))
         self.save()

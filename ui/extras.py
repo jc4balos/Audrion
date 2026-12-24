@@ -93,7 +93,7 @@ def deck_tabs(panel, index, fade_options, fade_buttons):
     for band, name in enumerate(("Bass", "Mid", "Treble")):
         dial = QDial(minimum=0, maximum=200, value=100, notchesVisible=True)
         dial.setObjectName(f"eq:{index}:{band}")
-        dial.setMinimumSize(56, 56)
+        dial.setFixedSize(44, 44)
         dial.setToolTip(f"{name}: right-click for MIDI Learn")
         dial.valueChanged.connect(lambda v, b=band: engine.eq[index].__setitem__(b, v / 100))
         column = QVBoxLayout()
@@ -101,8 +101,8 @@ def deck_tabs(panel, index, fade_options, fade_buttons):
         column.addWidget(QLabel(name), 0, Qt.AlignHCenter)
         row.addLayout(column)
         sliders.append(dial)
+    row.addWidget(push("Reset", lambda: [s.setValue(100) for s in sliders]))
     form.addRow(row)
-    form.addRow(push("Reset tone and speed", lambda: [s.setValue(100) for s in sliders]))
     for widget, title in ((fades, "Fades"), (cues, "Cues and loop"), (tone, "EQ and speed")):
         tabs.addTab(widget, title)
     return tabs
@@ -130,7 +130,7 @@ def add_transition(engine, fader, grid):
         timer.start(30)
     timer.timeout.connect(step)
     fader.sliderPressed.connect(timer.stop)
-    grid.addWidget(seconds, 7, 0, 1, 3)
+    grid.addWidget(seconds, 6, 1, 1, 2)
     row = QHBoxLayout()
     row.addWidget(push("Auto to A", lambda: go(0)))
     row.addWidget(push("Auto to B", lambda: go(1)))
@@ -142,6 +142,8 @@ class MicPanel(QWidget):
         super().__init__()
         self.engine, self.stream = engine, None
         form = QFormLayout(self)
+        self.layout().setVerticalSpacing(2)
+        self.layout().setContentsMargins(6, 4, 6, 4)
         self.device = QComboBox()
         try:
             import sounddevice as sd

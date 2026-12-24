@@ -3,9 +3,9 @@ import threading
 from pathlib import Path
 
 import mutagen
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QMimeData, QUrl
 from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QGridLayout, QInputDialog, QLineEdit,
+from PySide6.QtWidgets import (QHeaderView, QComboBox, QFileDialog, QGridLayout, QInputDialog, QLineEdit,
     QMessageBox, QPushButton, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from audio.engine import SR
@@ -36,14 +36,14 @@ def button(text, slot):
     return b
 
 
-def page(*widgets, buttons=()):
+def page(*widgets, buttons=(), columns=2):
     w = QWidget()
     box = QVBoxLayout(w)
     for item in widgets:
         box.addWidget(item)
     grid = QGridLayout()
     for i, (text, slot) in enumerate(buttons):
-        grid.addWidget(button(text, slot), i // 3, i % 3)
+        grid.addWidget(button(text, slot), i // columns, i % columns)
     box.addLayout(grid)
     return w
 
@@ -57,6 +57,25 @@ class Table(QTreeWidget):
         self.setColumnWidth(0, 220)
         if reordered:
             self.setDragDropMode(QTreeWidget.InternalMove)
+
+    def drag_files(self, resolve):
+        """Let rows be dragged out as files. Copy only, so nothing leaves the table."""
+        self.resolve = resolve
+        self.setDragEnabled(True)
+        self.setDragDropMode(QTreeWidget.DragOnly)
+
+    def mimeTypes(self):
+        return ["text/uri-list"] if hasattr(self, "resolve") else super().mimeTypes()
+
+    def mimeData(self, items):
+        if not hasattr(self, "resolve"):
+            return super().mimeData(items)
+        data = QMimeData()
+        data.setUrls([QUrl.fromLocalFile(str(self.resolve(i.data(0, Qt.UserRole)))) for i in items])
+        return data
+
+    def startDrag(self, actions):
+        super().startDrag(Qt.CopyAction if hasattr(self, "resolve") else actions)
 
     def dropEvent(self, event):
         super().dropEvent(event)
@@ -92,6 +111,12 @@ class MusicPanel(QTabWidget):
         self.search = QLineEdit(placeholderText="Search title or artist")
         self.search.textChanged.connect(self.show_library)
         self.library = Table(["Title", "Artist", "Length"])
+        self.library.drag_files(self.store.full)
+        header = self.library.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.library.setColumnWidth(1, 80)
         self.library.setSortingEnabled(True)
         self.library.sortByColumn(0, Qt.AscendingOrder)
         self.library.itemDoubleClicked.connect(lambda *_: self.load_free(self.chosen()))
@@ -102,7 +127,7 @@ class MusicPanel(QTabWidget):
             ("Load to A", lambda: self.load_deck(0)), ("Load to B", lambda: self.load_deck(1)),
             ("Add to queue", lambda: self.enqueue(False)), ("Play next", lambda: self.enqueue(True)),
             ("Add to playlist", lambda: self.add_to("playlist")),
-            ("Add to cues", lambda: self.add_to("cues")))), "Library")
+            ("Add to cues", lambda: self.add_to("cues"))), columns=2), "Library")
 
         self.preview_request = 0
         auto = QPushButton(checkable=True)

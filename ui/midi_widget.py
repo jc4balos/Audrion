@@ -35,7 +35,7 @@ class MidiPanel(QWidget):
             self.controls.update({f"eq:{i}:{n}": f"Deck {d} EQ {t}" for n, t in enumerate(("bass", "mid", "treble"))})
             self.controls[f"loop:{i}"] = f"Deck {d} loop on/off"
         self.controls.update(stopall="Stop all", emergency="Emergency mute", cue="Next event cue")
-        self.controls.update({f"pad:{i}": f"Sound pad {i + 1}" for i in range(36)})
+        self.controls.update({f"pad:{i}": f"Sound pad {i + 1}" for i in range(144)})
         for w in (self.devices, self.control):
             box.addWidget(w)
         for text, slot in (("Learn", self.learn), ("Cancel learning", self.cancel), ("Delete selected mapping", self.delete),

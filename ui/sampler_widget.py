@@ -5,11 +5,11 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QMimeData, QTimer, Signal
+from PySide6.QtGui import QColor, QDrag, QIcon, QPixmap
 from PySide6.QtWidgets import (QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-    QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox,
-    QPushButton, QSlider, QSpinBox, QVBoxLayout)
+    QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox,
+    QPushButton, QSizePolicy, QSlider, QSpinBox, QVBoxLayout)
 from PySide6.QtCore import Qt
 
 from audio.engine import SR
@@ -18,6 +18,10 @@ from audio.sampler import PADS
 from ui.preview import pick
 from ui.trim import trim
 from audio.region import cut
+from ui.cues import onoff
+from ui.pager import Pager
+
+PAD_MIME = "application/x-audrion-pad"
 
 ROOT = Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
 CONFIG = ROOT / "sampler.json"
@@ -25,6 +29,10 @@ MODES = {"one_shot": "One-shot", "loop": "Toggle loop", "hold": "Hold to play",
          "restart": "Restart on retrigger"}
 OVERLAPS = {"overlap": "Allow overlap", "stop": "Stop previous first",
             "single": "Ignore while playing"}
+
+
+COLOURS = (("Default", "#2d3240"), ("Red", "#b3262f"), ("Orange", "#c4661f"), ("Yellow", "#e0b422"),
+           ("Green", "#2e7d4f"), ("Blue", "#2563a8"), ("Purple", "#6b3fa0"), ("Pink", "#b0386f"))
 
 
 def default_pad():
@@ -37,28 +45,52 @@ class Pad(QPushButton):
         super().__init__()
         self.owner, self.index, self.look = owner, index, None
         self.setAcceptDrops(True)
-        self.setMinimumHeight(44)
+        self.setMinimumSize(48, 44)              # narrow is fine; height grows with the window
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         self.pressed.connect(lambda: owner.trigger(index))
         self.released.connect(lambda: owner.release(index))
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self.menu)
 
+    def mousePressEvent(self, event):
+        if not self.owner.arranging.isChecked():
+            return super().mousePressEvent(event)       # plays at once
+        if event.button() == Qt.LeftButton:             # arrange mode: drag, never play
+            data = QMimeData()
+            data.setData(PAD_MIME, str(self.index).encode())
+            drag = QDrag(self)
+            drag.setMimeData(data)
+            drag.setPixmap(self.grab())
+            drag.exec(Qt.MoveAction)
+
     def menu(self, point):
         menu = QMenu(self)
         actions = {menu.addAction(text): fn for text, fn in (
             ("Load sound…", self.owner.browse), ("Edit start and loop…", self.owner.edit_region),
-            ("Edit pad…", self.owner.edit),
+            ("Rename…", self.owner.rename), ("Edit pad…", self.owner.edit),
             ("Stop pad", self.owner.stop), ("Clear pad", self.owner.clear),
             ("MIDI Learn", lambda i: self.window().midi.learn_for(f"pad:{i}")))}
+        colours = menu.addMenu("Colour")
+        swatches = {}
+        for name, value in COLOURS:
+            square = QPixmap(14, 14)
+            square.fill(QColor(value))
+            swatches[colours.addAction(QIcon(square), name)] = value
+        swatches[colours.addAction("Custom…")] = None
         chosen = menu.exec(self.mapToGlobal(point))
-        if chosen:
+        if chosen in swatches:
+            self.owner.recolour(self.index, swatches[chosen])
+        elif chosen:
             actions[chosen](self.index)
 
     def dragEnterEvent(self, event):
-        if event.mimeData().hasUrls():
+        if event.mimeData().hasUrls() or event.mimeData().hasFormat(PAD_MIME):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        if event.mimeData().hasFormat(PAD_MIME):
+            event.acceptProposedAction()
+            return self.owner.swap(int(bytes(event.mimeData().data(PAD_MIME))), self.index)
         self.owner.assign(self.index, event.mimeData().urls()[0].toLocalFile())
 
 
@@ -70,7 +102,7 @@ class SamplerPanel(QGroupBox):
         self.engine = engine
         self.pads = [default_pad() for _ in range(PADS)]
         self.audio, self.requests, self.errors = [None] * PADS, [0] * PADS, {}
-        self.size = 4
+        self.size, self.count = 4, 16
         self.clips, self.to_trim = [None] * PADS, set()
         self.loaded.connect(self.on_loaded)
         box = QVBoxLayout(self)
@@ -85,15 +117,30 @@ class SamplerPanel(QGroupBox):
         volume.valueChanged.connect(lambda v: setattr(engine.sampler, "master", v / 100))
         stop = QPushButton("Stop all samples")
         stop.clicked.connect(lambda: engine.post(engine.sampler.stop_all))
-        for w in (self.layout_box, QLabel("Sampler volume"), volume, stop):
-            bar.addWidget(w)
+        self.arranging = QPushButton(checkable=True)
+        onoff(self.arranging, "Arrange: ON", "Arrange: OFF")
+        self.arranging.setToolTip("Turn on to drag one pad onto another to swap them")
+        self.count_box = QSpinBox()
+        self.count_box.setRange(1, PADS)
+        self.count_box.setPrefix("Pads: ")
+        self.count_box.setKeyboardTracking(False)          # apply when typing is finished
+        for w in (self.count_box, self.layout_box, self.arranging, stop):
+            bar.addWidget(w, 1)
         box.addLayout(bar)
+        level = QHBoxLayout()
+        level.addWidget(QLabel("Sampler volume"))
+        level.addWidget(volume, 1)
+        box.addLayout(level)
         self.grid = QGridLayout()
-        box.addLayout(self.grid)
+        box.addLayout(self.grid, 1)              # pads take all the height; settings stay on top
+        self.pager = Pager(self.arrange)
+        box.addWidget(self.pager)
         self.buttons = [Pad(self, i) for i in range(PADS)]
         self.load_config()
         self.layout_box.setCurrentIndex(self.size - 4)
         self.layout_box.currentIndexChanged.connect(self.change_layout)
+        self.count_box.setValue(self.count)
+        self.count_box.valueChanged.connect(self.change_count)
         self.arrange()
         timer = QTimer(self)
         timer.timeout.connect(self.refresh)
@@ -102,13 +149,27 @@ class SamplerPanel(QGroupBox):
     def arrange(self):
         for i, b in enumerate(self.buttons):
             self.grid.removeWidget(b)
-            b.setVisible(i < self.size * self.size)
-            if i < self.size * self.size:
-                self.grid.addWidget(b, i // self.size, i % self.size)
+            b.hide()
+        per = self.size * self.size
+        self.pager.set_pages(-(-self.count // per))
+        first = self.pager.page * per
+        for slot, b in enumerate(self.buttons[first:min(first + per, self.count)]):
+            self.grid.addWidget(b, slot // self.size, slot % self.size)
+            b.show()
+        for n in range(6):                        # keep cells the same size on a part-filled page
+            self.grid.setRowStretch(n, 1 if n < self.size else 0)
+            self.grid.setColumnStretch(n, 1 if n < self.size else 0)
 
     def change_layout(self):
         self.size = self.layout_box.currentData()
-        self.engine.post(self.engine.sampler.stop_all)
+        self.pager.go(0)
+        self.arrange()
+        self.save()
+
+    def change_count(self, count):
+        for i in range(count, PADS):              # hidden pads keep their sound, but stop
+            self.stop(i)
+        self.count = count
         self.arrange()
         self.save()
 
@@ -139,6 +200,39 @@ class SamplerPanel(QGroupBox):
         self.engine.sampler.volumes[i] = 1.0
         self.save()
 
+    def recolour(self, i, colour):
+        if colour is None:
+            picked = QColorDialog.getColor(QColor(self.pads[i]["color"]), self)
+            if not picked.isValid():
+                return
+            colour = picked.name()
+        self.pads[i]["color"] = colour
+        self.save()
+
+    def rename(self, i):
+        name, ok = QInputDialog.getText(self, "Rename pad", "Name (empty = pad number):",
+                                        QLineEdit.Normal, self.pads[i]["name"])
+        if ok:
+            self.pads[i]["name"] = name.strip()[:30]
+            self.save()
+
+    def swap(self, a, b):
+        if a == b:
+            return
+        for i in (a, b):
+            self.stop(i)
+            self.requests[i] += 1                      # ignore loads started for the old position
+            self.to_trim.discard(i)
+        for items in (self.pads, self.audio, self.clips, self.engine.sampler.volumes):
+            items[a], items[b] = items[b], items[a]
+        first, second = self.errors.pop(a, None), self.errors.pop(b, None)
+        for i, error in ((a, second), (b, first)):
+            if error:
+                self.errors[i] = error
+            elif self.pads[i]["file"] and self.audio[i] is None:
+                self.load_audio(i)
+        self.save()
+
     def browse(self, i):
         self.buttons[i].setDown(False)
         path = pick(self, self.engine, "Assign sound")
@@ -147,6 +241,9 @@ class SamplerPanel(QGroupBox):
 
     def assign(self, i, path):
         self.stop(i)
+        old = self.pads[i]
+        if old["file"] and old["name"] == Path(old["file"]).stem:
+            old["name"] = ""                           # an automatic name follows the new sound
         self.pads[i].update(file=path, start=0.0, end=0.0)
         self.to_trim.add(i)                 # open the waveform once it has loaded
         self.pads[i]["name"] = self.pads[i]["name"] or Path(path).stem
@@ -231,7 +328,9 @@ class SamplerPanel(QGroupBox):
 
     def refresh(self):
         playing = self.engine.sampler.progress
-        for i, b in enumerate(self.buttons[:self.size ** 2]):
+        for i, b in enumerate(self.buttons[:self.count]):
+            if b.isHidden():
+                continue
             pad = self.pads[i]
             text = pad["name"] or f"Pad {i + 1}"
             if i in self.errors:
@@ -259,6 +358,8 @@ class SamplerPanel(QGroupBox):
                 pad["volume"] = min(max(int(pad["volume"]), 0), 100)
                 str(ROOT / pad["file"]), pad["name"] + pad["color"]
             self.size = saved["size"] if saved["size"] in (4, 5, 6) else 4
+            used = max((i + 1 for i, p in enumerate(pads) if p["file"] or p["name"]), default=0)
+            self.count = min(max(int(saved.get("count") or max(self.size ** 2, used)), 1), PADS)
         except Exception:
             logging.exception("Invalid sampler settings")
             os.replace(CONFIG, CONFIG.with_suffix(".bad.json"))
@@ -275,7 +376,7 @@ class SamplerPanel(QGroupBox):
         def portable(file):
             path = Path(file)
             return str(path.relative_to(ROOT)) if file and path.is_relative_to(ROOT) else file
-        data = {"size": self.size,
+        data = {"size": self.size, "count": self.count,
                 "pads": [{**p, "file": portable(p["file"])} for p in self.pads]}
         try:
             temp = CONFIG.with_suffix(".tmp")

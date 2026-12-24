@@ -41,3 +41,9 @@ See BUILD.md.
 
 ## Start and loop
 Right-click a pad > Edit start and loop (opens by itself after loading a sound). Macro load-and-play steps have the same button. Library: click a track to hear it on the monitor.
+
+## Drag and drop
+The library is a side panel. Drag a track onto a deck (loads it), a pad (assigns it and opens the waveform), or an action button (adds a play step). Drop beside the action buttons to make a new one.
+
+## Drag and drop
+Drag Library tracks onto decks, pads or action buttons; hold over a tab to open it. Pads: turn Arrange pads ON and drag one pad onto another to swap (macros and MIDI stay with the position).

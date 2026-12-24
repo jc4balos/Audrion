@@ -46,7 +46,7 @@ class ChainWidget(QWidget):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.addWidget(QLabel("Sound goes top to bottom. Drag to reorder; untick to bypass."), 0, 0, 1, 3)
         self.list = ChainList(self.sync_order)
-        self.list.setMinimumHeight(110)
+        self.list.setMinimumHeight(70)
         self.list.itemChanged.connect(self.bypass)
         self.list.itemDoubleClicked.connect(lambda _: self.edit())
         grid.addWidget(self.list, 1, 0, 1, 3)

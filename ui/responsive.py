@@ -12,10 +12,8 @@ QTabBar::tab { padding:6px 8px; }
 
 
 def modes(width, height):
-    """(everything on one page?, deck arrangement)"""
-    one_page = width >= 1500 and height >= 950
-    decks = "row" if width >= 1100 else "pairs" if width >= 760 else "column"
-    return one_page, decks
+    """(everything on one page?, deck arrangement). Decks always stay side by side."""
+    return width >= 1500 and height >= 1100, "row"
 
 
 def scrolled(widget):
@@ -37,9 +35,12 @@ class Responsive:
             layout.setParent(None)
         deck_page = QWidget()
         self.grid = QGridLayout(deck_page)
-        self.pages = [scrolled(deck_page), scrolled(lower)]
+        self.pages = [deck_page, scrolled(lower)]
         self.split, self.tabs = QSplitter(Qt.Vertical), QTabWidget()
         self.summary = QLabel()
+        for tabs in (self.tabs, window.actions.music):   # hold a dragged track over a tab to open it
+            tabs.tabBar().setAcceptDrops(True)
+            tabs.tabBar().setChangeCurrentOnDrag(True)
         box.addLayout(top)
         box.addWidget(self.split, 1)
         box.addWidget(self.tabs, 1)
@@ -49,7 +50,7 @@ class Responsive:
         tools = window.actions.music   # tall tabs scroll instead of stretching the window
         for i in reversed(range(tools.count())):
             title, page = tools.tabText(i), tools.widget(i)
-            if title in ("Actions", "Mic", "Master FX", "Profiles"):
+            if title in ("Actions", "Master FX", "Profiles"):
                 tools.removeTab(i)
                 tools.insertTab(i, scrolled(page), title)
                 page.show()
@@ -66,7 +67,7 @@ class Responsive:
         full.clicked.connect(self.full_screen)
         bottom.addWidget(full)
         QShortcut(QKeySequence("F11"), window, self.full_screen)
-        window.setMinimumSize(640, 480)
+        window.setMinimumSize(1000, 620)
 
     def full_screen(self):
         self.window.showMaximized() if self.window.isFullScreen() else self.window.showFullScreen()
@@ -78,21 +79,19 @@ class Responsive:
         self.state = (one_page, decks)
         self.window.setStyleSheet(self.style + ("" if one_page else COMPACT))
         a, b = self.window.decks
-        for w in (a, self.mixer, b):
-            self.grid.removeWidget(w)
-        places = {"row": [(0, 0), (0, 1), (0, 2)],
-                  "pairs": [(0, 0), (1, 0, 1, 2), (0, 1)],
-                  "column": [(0, 0), (1, 0), (2, 0)]}[decks]
-        for w, place in zip((a, self.mixer, b), places):
-            self.grid.addWidget(w, *place)
-        for column, stretch in enumerate({"row": (3, 2, 3), "pairs": (1, 1, 0), "column": (1, 0, 0)}[decks]):
+        for column, (w, stretch) in enumerate(((a, 3), (self.mixer, 2), (b, 3))):
+            self.grid.addWidget(w, 0, column)
             self.grid.setColumnStretch(column, stretch)
-        self.lower.setOrientation(Qt.Horizontal if width >= 1000 else Qt.Vertical)
+        self.lower.setOrientation(Qt.Horizontal)
+        self.lower.setChildrenCollapsible(False)
+        self.lower.setSizes([520, 480])
         for i, page in enumerate(self.pages):
             if one_page:
                 self.split.addWidget(page)
             else:
-                self.tabs.addTab(page, ("Decks and mixer", "Pads, actions and library")[i])
+                self.tabs.addTab(page, ("Decks and mixer", "Pads and actions")[i])
             page.show() if one_page or i == self.tabs.currentIndex() else None
         self.split.setVisible(one_page)
+        if one_page:                   # pads and tools need more height than the decks
+            self.split.setSizes([330, 460])
         self.tabs.setVisible(not one_page)

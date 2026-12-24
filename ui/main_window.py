@@ -16,6 +16,7 @@ from library.store import Store
 from ui.actions_widget import ActionsPanel
 from ui.midi_widget import MidiPanel
 from ui.responsive import Responsive
+from ui.library_dock import attach
 from ui.profiles_widget import ProfilePanel
 from ui.monitor import MonitorPanel
 from ui.mic_fx import ChainWidget
@@ -73,17 +74,23 @@ class DeckPanel(QGroupBox):
         self.loaded.connect(self.on_loaded)
         box = QVBoxLayout(self)
         self.title, self.status, self.time = QLabel(), QLabel(), QLabel()
-        self.title.setWordWrap(True)
+        self.title.setStyleSheet("font-size:15px; font-weight:bold;")
         self.wave = Waveform(engine, self.deck)
-        for w in (self.title, self.status, self.wave, self.time):
-            box.addWidget(w)
+        self.wave.setMinimumHeight(40)
+        box.addWidget(self.title)
+        box.addWidget(self.wave, 1)              # the waveform takes any spare height
+        info = QHBoxLayout()
+        info.addWidget(self.status)
+        info.addStretch()
+        info.addWidget(self.time)
+        box.addLayout(info)
         post = lambda fn: lambda: engine.post(fn)
         row = QHBoxLayout()
         row.addWidget(button("Load", self.browse))
         self.transport = {}
         for name in ("play", "pause", "stop", "restart"):
             self.transport[name] = button(name.title(), post(getattr(self.deck, name)))
-            row.addWidget(self.transport[name])
+            row.addWidget(self.transport[name], 2 if name == "play" else 1)
         box.addLayout(row)
         opts = QHBoxLayout()
         self.seconds = QComboBox()
@@ -209,6 +216,7 @@ class MainWindow(QMainWindow):
         toggle.setStyleSheet("QPushButton:checked { background:#2d3240; border-color:#7fb4ff; }")
         toggle.toggled.connect(monitor.setVisible)
         top.addWidget(toggle)
+        self.audio_toggle, self.size_class = toggle, None
         settings = QVBoxLayout()
         settings.addLayout(top)
         settings.addWidget(monitor)
@@ -220,10 +228,12 @@ class MainWindow(QMainWindow):
         grid = QGridLayout(mixer)
         self.meters = [meter(), meter(), meter()]
         for i, name in enumerate(("Deck A", "Deck B", "Master")):
-            grid.addWidget(QLabel(name), 0, i)
+            grid.addWidget(QLabel(name), 0, i, Qt.AlignHCenter)
+            grid.setColumnStretch(i, 1)
             setter = ((lambda v: setattr(engine, "master", v)) if i == 2
                       else (lambda v, i=i: engine.volumes.__setitem__(i, v)))
             fader = slider(80, setter, Qt.Vertical)
+            fader.setMinimumHeight(50)
             fader.setObjectName(("vol0", "vol1", "master")[i])
             grid.addWidget(fader, 1, i, Qt.AlignHCenter)
             grid.addWidget(self.meters[i], 2, i)
@@ -233,14 +243,15 @@ class MainWindow(QMainWindow):
                 onoff(mute, "MUTED", "Sound ON", green_when_on=False)
                 mute.toggled.connect(lambda on, i=i: engine.mutes.__setitem__(i, on))
                 grid.addWidget(mute, 3, i)
-        grid.addWidget(QLabel("Crossfader: A to B"), 4, 0, 1, 3)
+        grid.addWidget(QLabel("A  ◀  crossfader  ▶  B"), 4, 0, 1, 3, Qt.AlignHCenter)
+        grid.setRowStretch(1, 1)
         cross = slider(50, lambda v: setattr(engine, "crossfade", v))
         cross.setObjectName("xfade")
         grid.addWidget(cross, 5, 0, 1, 3)
         curve = QComboBox()
         curve.addItems(["power", "linear"])
         curve.currentTextChanged.connect(lambda v: setattr(engine, "curve", v))
-        grid.addWidget(curve, 6, 0, 1, 3)
+        grid.addWidget(curve, 6, 0)
         add_transition(engine, cross, grid)
         for w, stretch in ((self.decks[0], 3), (mixer, 2), (self.decks[1], 3)):
             middle.addWidget(w, stretch)
@@ -285,6 +296,7 @@ class MainWindow(QMainWindow):
         except Exception:
             logging.exception("Listing audio devices failed")
         self.responsive = Responsive(self, settings, mixer, lower, bottom)
+        self.library_dock = attach(self, music, bottom)
         self.connect_audio(use_default=True)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -324,7 +336,15 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "responsive"):
-            self.responsive.apply(event.size().width(), event.size().height())
+            # fold side panels when the size class changes, so the user's own choice otherwise stays
+            size = (event.size().width() >= 1300, event.size().height() >= 900)
+            if size != self.size_class:
+                self.size_class = size
+                self.library_dock.toggle.setChecked(size[0])
+                self.audio_toggle.setChecked(size[1])
+            dock = getattr(self, "library_dock", None)
+            used = dock.width() if dock is not None and not dock.isHidden() else 0
+            self.responsive.apply(event.size().width() - used, event.size().height())
 
     def closeEvent(self, event):
         playing = any(d.state == "playing" for d in self.engine.decks)

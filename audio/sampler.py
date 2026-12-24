@@ -1,7 +1,7 @@
 """Pad playback. After start-up, only the audio thread calls these methods."""
 import numpy as np
 
-PADS, MAX_VOICES, RELEASE = 36, 32, 480   # RELEASE: 10 ms at 48 kHz
+PADS, MAX_VOICES, RELEASE = 144, 32, 480   # RELEASE: 10 ms at 48 kHz
 
 
 class Voice:

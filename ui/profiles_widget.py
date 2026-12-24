@@ -104,6 +104,7 @@ class ProfilePanel(QWidget):
         sampler.errors.clear()
         sampler.load_config()
         sampler.layout_box.setCurrentIndex(sampler.size - 4)
+        sampler.count_box.setValue(sampler.count)
         sampler.arrange()
         music = actions.music
         music.played.clear()
