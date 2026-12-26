@@ -84,4 +84,8 @@ Bug reports and pull requests are welcome. For a bug, include the steps to repro
 
 ## Third-party software
 
-Audrion uses Python, PySide6 (Qt), pedalboard and other open-source libraries, each under its own license. pedalboard is licensed under GPL-3.0.
+Audrion uses Python, PySide6 (Qt), pedalboard and other open-source libraries, each under its own license.
+
+## License
+
+Audrion is licensed under the [GNU General Public License v3.0](LICENSE).
