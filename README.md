@@ -22,8 +22,8 @@ Supported audio: MP3, WAV, FLAC and OGG.
 
 Python is not needed to run the released app.
 
-1. Download `Audrion-Setup.exe` from the release assets.
-2. Run it, then open Audrion from the Start menu or desktop shortcut.
+1. Download `Audrion-Setup.zip` from the release assets.
+2. Extract and Run `Audrion-Setup.exe`.
 
 Windows may show a SmartScreen warning for a new, unsigned app. Continue only if you downloaded it from this repository's release page.
 
