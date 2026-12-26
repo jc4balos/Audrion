@@ -19,6 +19,7 @@ from ui.preview import pick
 from ui.trim import trim
 from audio.region import cut
 from ui.cues import onoff
+from ui.fit import fit
 from ui.pager import Pager
 
 PAD_MIME = "application/x-audrion-pad"
@@ -339,13 +340,16 @@ class SamplerPanel(QGroupBox):
                 text += "\nLoading…"
             elif i in playing:
                 text += f"\nPlaying {playing[i]:.0%}"
+            text, size = fit(text, max(b.width() - 14, 20), max(b.height() - 14, 16), b.font().family())
             b.setText(text.replace("&", "&&"))
-            look = (pad["color"], i in playing)
+            look = (pad["color"], i in playing, size)
             if look != b.look:
                 b.look = look
                 ink = "black" if QColor(pad["color"]).lightness() > 140 else "white"
-                edge = "4px solid #46d17f" if i in playing else "1px solid #454c60"
-                b.setStyleSheet(f"QPushButton {{ background:{pad['color']}; color:{ink}; border:{edge}; }}"
+                edge = "4px solid #3ddc84" if i in playing else "1px solid #343c50"
+                face = "#222836" if pad["color"] == "#2d3240" else pad["color"]
+                b.setStyleSheet(f"QPushButton {{ background:{face}; color:{ink}; border:{edge}; "
+                                f"border-radius:10px; font-size:{size}px; font-weight:bold; padding:0; }}"
                                 "QPushButton:pressed { border:4px solid white; }")
 
     def load_config(self):

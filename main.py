@@ -10,12 +10,14 @@ from logging.handlers import RotatingFileHandler
 
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from audio.engine import AudioEngine
 from library.store import ROOT
 from ui.main_window import MainWindow
+from ui.about import show_about
 from ui.cues import Flash
 
 logging.basicConfig(handlers=[RotatingFileHandler(ROOT / "console.log", maxBytes=1_000_000, backupCount=3)], level=logging.INFO,
@@ -37,6 +39,7 @@ flash = Flash()
 app.installEventFilter(flash)
 window = MainWindow(engine)
 window.showMaximized()
+QTimer.singleShot(0, lambda: show_about(window))     # greet once the window is up
 code = app.exec()
 engine.stop()
 sys.exit(code)

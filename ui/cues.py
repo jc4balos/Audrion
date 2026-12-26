@@ -3,9 +3,9 @@ from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtWidgets import QPushButton
 
 STYLE = """
-QPushButton:pressed { background:#4a90d9; color:white; }
-QPushButton[flash="true"] { background:#4a90d9; color:white; }
-QPushButton[active="true"] { background:#1f7a4a; color:white; border:2px solid #7dffb0; }
+QPushButton:pressed, QPushButton#primary:pressed { background:#5b21b6; color:white; }
+QPushButton[flash="true"], QPushButton#primary[flash="true"] { background:#5b21b6; color:white; }
+QPushButton[active="true"], QPushButton#primary[active="true"] { background:#17643f; color:white; border:2px solid #3ddc84; }
 """
 
 
@@ -30,8 +30,8 @@ def state(widget, on, green=None):
     if widget.property("lamp") != green:
         widget.setProperty("lamp", green)
         kind = type(widget).__name__
-        widget.setStyleSheet(f"{kind} {{ background:{'#1f7a4a' if green else '#a8262f'}; color:white; "
-                             "border:1px solid #454c60; border-radius:4px; padding:6px; }"
+        widget.setStyleSheet(f"{kind} {{ background:{'#163d2c' if green else '#47191f'}; color:white; "
+                             f"border:1px solid {'#3ddc84' if green else '#ff5964'}; border-radius:8px; padding:6px; }}"
                              f"{kind}:hover {{ border:1px solid white; }}")
 
 

@@ -9,7 +9,7 @@ class Dock(QWidget):
         self.music = music
         self.setAcceptDrops(True)                # files from Explorer are imported
         box = QVBoxLayout(self)
-        hint = QLabel("LIBRARY: drag a track onto a deck, pad or action button.")
+        hint = QLabel("Library: drag a track onto a deck, pad or action button.")
         hint.setWordWrap(True)
         box.addWidget(hint)
         box.addWidget(page)
@@ -39,7 +39,7 @@ def attach(window, music, bottom):
     toggle = QPushButton("Library")
     toggle.setCheckable(True)
     toggle.setChecked(True)
-    toggle.setStyleSheet("QPushButton:checked { background:#2d3240; border-color:#7fb4ff; }")
+    toggle.setObjectName("panelToggle")
     toggle.toggled.connect(dock.setVisible)
     dock.toggle = toggle
     bottom.addWidget(toggle)

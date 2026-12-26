@@ -34,8 +34,10 @@ class Waveform(QWidget):
 
     def paintEvent(self, event):
         d, p = self.deck, QPainter(self)
-        p.fillRect(self.rect(), QColor("#101218"))
+        p.fillRect(self.rect(), QColor("#0a0c10"))
         if d.data is None:
+            p.setPen(QColor("#929bae"))
+            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, "Drop a track here, or press Load")
             return
         if d.data is not self.data:
             self.data = d.data
@@ -49,7 +51,7 @@ class Waveform(QWidget):
                        QColor("#4a3d10" if d.looping else "#24262e"))
         for i in range(w):
             y = int(self.peaks[i * len(self.peaks) // w] * h / 2)
-            p.fillRect(i, h // 2 - y, 1, 2 * y + 1, QColor("#7fb4ff" if i < x(d.pos) else "#4a5878"))
+            p.fillRect(i, h // 2 - y, 1, 2 * y + 1, QColor("#9d6bff" if i < x(d.pos) else "#3d4761"))
         for n, mark in enumerate(d.hot):
             if mark is not None:
                 p.fillRect(x(mark), 0, 2, h, QColor("#ffb020"))

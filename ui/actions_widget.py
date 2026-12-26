@@ -99,7 +99,7 @@ class ActionsPanel(QWidget):
                 b = push(f"+ {slot + 1}", lambda slot=slot: self.new(slot))
                 b.setProperty("slot", slot)
                 b.setToolTip("Empty: click to make a button here, or drag one onto it")
-                b.setStyleSheet("QPushButton { background:transparent; color:#7d869c; border:1px dashed #454c60; }")
+                b.setStyleSheet("QPushButton { background:transparent; color:#929bae; border:1px dashed #343c50; border-radius:10px; }")
                 b.setAcceptDrops(True)
                 b.installEventFilter(self)
                 self.blanks.append(b)
@@ -238,7 +238,7 @@ class ActionsPanel(QWidget):
             name = textwrap.fill(m["name"], max(b.width() // 8, 8), break_long_words=False)   # wrap in narrow cells
             b.setText(name.replace("&", "&&") + ("\nRunning" if running else ""))
             b.setEnabled(m["enabled"] or running or self.editing.isChecked())
-            look = f"QPushButton {{ background:{m['color']}; color:white;{' border:4px solid #7dffb0;' if running else ''} }}" \
+            look = f"QPushButton {{ background:{m['color']}; color:white; border-radius:10px;{' border:4px solid #3ddc84;' if running else ''} }}" \
                 "QPushButton:pressed { border:4px solid white; }"
             if b.styleSheet() != look:
                 b.setStyleSheet(look)

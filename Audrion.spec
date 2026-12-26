@@ -1,7 +1,7 @@
 # Build with: pyinstaller --noconfirm Audrion.spec
 from PyInstaller.utils.hooks import collect_all
 
-datas, binaries, hidden = [("assets/icon.ico", "assets")], [], ["mido.backends.rtmidi", "rtmidi"]
+datas, binaries, hidden = [("assets/icon.ico", "assets"), ("assets/logo.png", "assets")], [], ["mido.backends.rtmidi", "rtmidi"]
 for package in ("soundfile", "sounddevice", "soxr", "pedalboard"):
     d, b, h = collect_all(package)
     datas, binaries, hidden = datas + d, binaries + b, hidden + h

@@ -26,11 +26,11 @@ class Wave(QWidget):
     def paintEvent(self, event):
         p, w, h = QPainter(self), self.width(), self.height()
         x = lambda t: int(t / self.length * (w - 1))
-        p.fillRect(self.rect(), QColor("#101218"))
+        p.fillRect(self.rect(), QColor("#0a0c10"))
         for i in range(w):
             y = max(int(self.peaks[i * len(self.peaks) // w] * (h - 30) / 2), 1)
             inside = x(self.start) <= i <= x(self.end)
-            p.fillRect(i, h // 2 - y, 1, 2 * y, QColor("#7fb4ff" if inside else "#343b50"))
+            p.fillRect(i, h // 2 - y, 1, 2 * y, QColor("#9d6bff" if inside else "#2c3342"))
         for time, colour, text in ((self.start, "#46d17f", "START"), (self.end, "#ff5d6c", "END")):
             p.fillRect(x(time) - 1, 0, 3, h, QColor(colour))
             p.setPen(QColor(colour))

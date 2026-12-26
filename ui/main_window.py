@@ -21,19 +21,10 @@ from ui.profiles_widget import ProfilePanel
 from ui.monitor import MonitorPanel
 from ui.mic_fx import ChainWidget
 from ui.preview import pick
+from ui.about import show_about
+from ui.theme import STYLE, apply_palette, logo
 from ui.cues import STYLE as CUE_STYLE, mark, onoff, state as lamp
 from ui.extras import MicPanel, Waveform, add_transition, deck_tabs
-
-STYLE = """
-QWidget { background:#1b1e26; color:#e8eaf0; font-size:14px; }
-QPushButton { background:#2d3240; border:1px solid #454c60; border-radius:4px; min-height:40px; padding:0 10px; }
-QPushButton:hover { border-color:#7fb4ff; }
-QPushButton:checked, QPushButton#emergency:checked { background:#d92d3a; color:white; }
-QGroupBox { border:1px solid #454c60; margin-top:18px; padding-top:8px; }
-QProgressBar { background:#101218; border:0; max-height:10px; }
-QProgressBar::chunk { background:#46d17f; }
-"""
-
 
 def clock(frames):
     m, s = divmod(int(frames / SR), 60)
@@ -74,7 +65,7 @@ class DeckPanel(QGroupBox):
         self.loaded.connect(self.on_loaded)
         box = QVBoxLayout(self)
         self.title, self.status, self.time = QLabel(), QLabel(), QLabel()
-        self.title.setStyleSheet("font-size:15px; font-weight:bold;")
+        self.title.setStyleSheet("font-size:16px; font-weight:600;")
         self.wave = Waveform(engine, self.deck)
         self.wave.setMinimumHeight(40)
         box.addWidget(self.title)
@@ -91,6 +82,7 @@ class DeckPanel(QGroupBox):
         for name in ("play", "pause", "stop", "restart"):
             self.transport[name] = button(name.title(), post(getattr(self.deck, name)))
             row.addWidget(self.transport[name], 2 if name == "play" else 1)
+        self.transport["play"].setObjectName("primary")
         box.addLayout(row)
         opts = QHBoxLayout()
         self.seconds = QComboBox()
@@ -191,6 +183,7 @@ class MainWindow(QMainWindow):
     def __init__(self, engine):
         super().__init__()
         self.engine = engine
+        apply_palette()
         self.setWindowTitle("Audrion")
         self.setStyleSheet(STYLE + CUE_STYLE)
         root = QWidget()
@@ -200,6 +193,7 @@ class MainWindow(QMainWindow):
         page = QVBoxLayout(root)
 
         top = QHBoxLayout()
+        top.addWidget(logo(24))
         self.device = QComboBox()
         self.buffer = QComboBox()
         for size in (256, 512, 1024, 2048):
@@ -213,7 +207,7 @@ class MainWindow(QMainWindow):
         toggle = QPushButton("Audio settings")
         toggle.setCheckable(True)
         toggle.setChecked(True)
-        toggle.setStyleSheet("QPushButton:checked { background:#2d3240; border-color:#7fb4ff; }")
+        toggle.setObjectName("panelToggle")
         toggle.toggled.connect(monitor.setVisible)
         top.addWidget(toggle)
         self.audio_toggle, self.size_class = toggle, None
@@ -277,6 +271,7 @@ class MainWindow(QMainWindow):
             setattr(engine, "emergency", on),
             emergency.setText("MUTED. Click to restore" if on else "Emergency mute")))
         bottom.addWidget(emergency)
+        bottom.addWidget(button("About", lambda: show_about(self)))
         page.addLayout(bottom)
         self.actions = ActionsPanel(store, engine, self.decks, music, emergency)
         music.insertTab(0, self.actions, "Actions")
